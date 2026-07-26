@@ -21,7 +21,7 @@
     "noUncheckedSideEffectImports": true,
     "verbatimModuleSyntax": true,
 
-    "baseUrl": ".",
+    // TS 7 removeu baseUrl: os paths já resolvem relativos a este arquivo.
     "paths": {
       "@/*": ["./src/*"]
     }
