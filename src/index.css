@@ -45,6 +45,12 @@
   --group-normal: #2a78d6;
   --group-attention: #1baf7a;
   --group-problem: #eb6834;
+
+  /* Severidade de desvio (§5). Paleta de status da skill: fixa nos dois temas e
+     reservada — nunca vira série de gráfico. Sempre com rótulo ao lado. */
+  --severity-leve: #fab219;
+  --severity-medio: #ec835a;
+  --severity-grave: #d03b3b;
 }
 
 @media (prefers-color-scheme: dark) {

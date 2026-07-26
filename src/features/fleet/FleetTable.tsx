@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Search } from 'lucide-react'
+import { Route, Search } from 'lucide-react'
 import type { VehiclePosition, VehicleStatus } from '@/api/types'
 import { VEHICLE_STATUSES } from '@/api/types'
 import { StatusBadge } from '@/components/StatusBadge'
@@ -20,9 +20,12 @@ const ALL = '__all__'
 export function FleetTable({
   positions,
   loading,
+  activeDeviations,
 }: {
   positions: VehiclePosition[] | undefined
   loading: boolean
+  /** Veículos com episódio de desvio aberto, vindos do stream (§5). */
+  activeDeviations?: Set<string>
 }) {
   const [serviceQuery, setServiceQuery] = useState('')
   const [status, setStatus] = useState<VehicleStatus | typeof ALL>(ALL)
@@ -137,7 +140,25 @@ export function FleetTable({
                       <Td className="font-mono">{position.vehicleId}</Td>
                       <Td className="font-mono">{position.serviceCode ?? '—'}</Td>
                       <Td>
-                        <StatusBadge status={position.classificationStatus} />
+                        <span className="flex items-center gap-1.5">
+                          <StatusBadge status={position.classificationStatus} />
+                          {/* Desvio em curso é informação diferente de "fora de
+                              rota agora": vem da máquina de estados (§5) e é
+                              marcado com ícone + texto, não só com cor. */}
+                          {activeDeviations?.has(position.vehicleId) ? (
+                            <span
+                              className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs whitespace-nowrap"
+                              style={{
+                                borderColor: 'var(--severity-grave)',
+                                color: 'var(--text-secondary)',
+                              }}
+                              title="Episódio de desvio de itinerário aberto"
+                            >
+                              <Route className="size-3" aria-hidden="true" />
+                              desviando
+                            </span>
+                          ) : null}
+                        </span>
                       </Td>
                       <Td align="right" className={cn('tabular', age > 300 && 'text-text-muted')}>
                         {formatAge(age)}
@@ -145,9 +166,25 @@ export function FleetTable({
                       <Td align="right" className="tabular">
                         {position.speed === null ? '—' : `${Math.round(position.speed)} km/h`}
                       </Td>
-                      <Td>{position.consortiumName ?? '—'}</Td>
-                      <Td>{position.companyName ?? '—'}</Td>
-                      <Td>{position.garageName ?? '—'}</Td>
+                      {/* Nomes de operadora e garagem são longos e a tabela
+                          divide a largura com a lista de desvios: corta com
+                          ellipsis e o nome inteiro no title, em vez de sumir
+                          na borda. */}
+                      <Td title={position.consortiumName ?? undefined}>
+                        <span className="block max-w-[16ch] truncate">
+                          {position.consortiumName ?? '—'}
+                        </span>
+                      </Td>
+                      <Td title={position.companyName ?? undefined}>
+                        <span className="block max-w-[22ch] truncate">
+                          {position.companyName ?? '—'}
+                        </span>
+                      </Td>
+                      <Td title={position.garageName ?? undefined}>
+                        <span className="block max-w-[20ch] truncate">
+                          {position.garageName ?? '—'}
+                        </span>
+                      </Td>
                     </tr>
                   )
                 })
@@ -203,13 +240,16 @@ function Td({
   children,
   align = 'left',
   className,
+  title,
 }: {
   children: React.ReactNode
   align?: 'left' | 'right'
   className?: string
+  title?: string
 }) {
   return (
     <td
+      title={title}
       className={cn(
         'text-text-primary px-3 py-1.5 whitespace-nowrap',
         align === 'right' ? 'text-right' : 'text-left',

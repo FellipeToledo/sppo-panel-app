@@ -1,4 +1,9 @@
-import type { VehiclePosition, VehicleStatus } from '@/api/types'
+import type {
+  DeviationSeverity,
+  DeviationType,
+  VehiclePosition,
+  VehicleStatus,
+} from '@/api/types'
 import { VEHICLE_STATUSES } from '@/api/types'
 
 /** Rótulos em português, iguais aos do mapa do backend para não divergir. */
@@ -43,6 +48,30 @@ export const STATUS_GROUP: Record<VehicleStatus, StatusGroup> = {
   OUT_OF_MUNICIPALITY: 'attention',
   OUT_OF_ROUTE: 'problem',
   INVALID: 'problem',
+}
+
+export const DEVIATION_TYPE_LABELS: Record<DeviationType, string> = {
+  ALERT: 'Alerta',
+  CONFIRMED: 'Confirmado',
+  RETURN: 'Retorno',
+  CANCELLED: 'Cancelado',
+}
+
+export const SEVERITY_LABELS: Record<DeviationSeverity, string> = {
+  LEVE: 'leve',
+  MEDIO: 'médio',
+  GRAVE: 'grave',
+}
+
+/**
+ * Severidade usa a paleta de **status** (warning/serious/critical), que a skill
+ * mantém fixa nos dois temas e reservada — nunca reaproveitada como série de
+ * gráfico. Sempre acompanhada de rótulo.
+ */
+export const SEVERITY_COLOR_VAR: Record<DeviationSeverity, string> = {
+  LEVE: 'var(--severity-leve)',
+  MEDIO: 'var(--severity-medio)',
+  GRAVE: 'var(--severity-grave)',
 }
 
 export interface FleetKpis {

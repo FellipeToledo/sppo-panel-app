@@ -74,6 +74,7 @@ export interface VehiclePosition {
 export type DeviationType = 'ALERT' | 'CONFIRMED' | 'RETURN' | 'CANCELLED'
 export type DeviationSeverity = 'LEVE' | 'MEDIO' | 'GRAVE'
 
+/** Linha do histórico REST (`/api/v1/route-deviations`) — tem `id` persistido. */
 export interface RouteDeviation {
   id: number
   vehicleId: string
@@ -82,6 +83,21 @@ export interface RouteDeviation {
   type: DeviationType | null
   severity: DeviationSeverity | null
   distanceMeters: number | null
+  occurredAt: string
+}
+
+/**
+ * Evento publicado em `/topic/route-deviations` (`RouteDeviationMessage.java`).
+ * **Não é o mesmo formato do histórico:** não tem `id`, `distanceMeters` nunca é
+ * nulo, e o DTO é `@JsonInclude(NON_NULL)` — campos nulos vêm ausentes.
+ */
+export interface RouteDeviationEvent {
+  vehicleId: string
+  serviceCode?: string
+  routeId?: string
+  type: DeviationType
+  severity?: DeviationSeverity
+  distanceMeters: number
   occurredAt: string
 }
 
