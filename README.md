@@ -39,8 +39,26 @@ npm run preview      # serve o dist
 
 **Indicadores** — frota transmitindo, em operação, fora de rota, na garagem, sem
 planejamento e posição obsoleta. **Frota** — tabela filtrável por linha e status, com idade
-da posição, velocidade, consórcio, empresa e garagem. **Estado da ingestão** — resultado do
-último ciclo de coleta.
+da posição, velocidade, consórcio, empresa e garagem. **Desvios de itinerário** — eventos
+que chegam ao vivo, com severidade e distância, e quantos episódios estão em curso.
+**Estado da ingestão** — resultado do último ciclo de coleta.
+
+### Tempo real
+
+A frota vem por **WebSocket/STOMP sobre SockJS** (`/ws`, os tópicos
+`/topic/vehicle-positions` e `/topic/route-deviations`), com duas decisões que valem
+registro:
+
+- **O REST continua sendo reconcile, a cada 60 s.** O backend publica evento **só quando a
+  posição muda**, então veículo parado ou que deixou de transmitir nunca apareceria pelo
+  stream. O snapshot periódico é a verdade; o stream mantém a tela viva no intervalo. No
+  merge, evento mais novo que o snapshot não é sobrescrito (compara `positionTimestamp`).
+- **Os eventos entram em lote, uma vez por segundo.** Cada ciclo do backend despeja centenas
+  de mensagens de uma vez (já vimos ~200 num lote); aplicar uma a uma re-renderizaria a
+  tabela centenas de vezes em segundos.
+
+O indicador de stream é separado do estado da coleta de propósito: são falhas diferentes —
+o WebSocket pode cair com o backend saudável, e a coleta pode falhar com o stream de pé.
 
 Duas coisas que o painel faz questão de não confundir:
 
@@ -81,7 +99,7 @@ mudar um DTO no backend, mude aqui.
 ## Roadmap
 
 1. ✅ Esqueleto, indicadores e tabela da frota
-2. Tempo real por WebSocket/STOMP (SockJS), substituindo o polling REST
+2. ✅ Tempo real por WebSocket/STOMP (SockJS), com o REST como reconcile
 3. Mapa em MapLibre GL com veículos e garagens
 4. Gráficos (distribuição por status e consórcio, série da coleta) e alternância de tema
 5. CORS no backend, para deploy em origem separada

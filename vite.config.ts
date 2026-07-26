@@ -10,6 +10,9 @@ const backend = process.env.BACKEND_URL ?? 'http://localhost:8090'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // sockjs-client (transporte exigido pelo /ws do backend) referencia `global`,
+  // que não existe no browser sob ESM. Sem isto, quebra em runtime.
+  define: { global: 'globalThis' },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
