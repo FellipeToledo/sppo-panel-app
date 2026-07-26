@@ -1,5 +1,6 @@
 import type {
   Company,
+  GarageCollection,
   PollingStatus,
   RouteDeviation,
   VehiclePosition,
@@ -69,6 +70,13 @@ export const api = {
     }),
 
   operators: () => request<Company[]>('/api/v1/operators'),
+
+  /**
+   * Geofences de garagem em GeoJSON (RFC 7946), 37 polígonos oficiais do
+   * data.rio. Vem no padrão de propósito: ordem `[lon, lat]` fixada pela norma,
+   * que é origem clássica de bug em polígono.
+   */
+  garages: () => request<GarageCollection>('/api/v1/garages'),
 
   /** `null` quando nenhum ciclo de polling rodou ainda (HTTP 204). */
   pollingStatus: () => request<PollingStatus | null>('/api/v1/gps-polling/status'),

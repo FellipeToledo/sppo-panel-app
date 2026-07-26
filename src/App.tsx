@@ -1,13 +1,28 @@
+import { Suspense, lazy, useMemo, useState } from 'react'
 import { Bus } from 'lucide-react'
 import { usePollingStatus } from '@/api/queries'
 import { ConnectionIndicator } from '@/components/ConnectionIndicator'
 import { DeviationList } from '@/features/deviations/DeviationList'
+import {
+  EMPTY_FILTER,
+  FilterBar,
+  applyFleetFilter,
+  type FleetFilter,
+} from '@/features/fleet/FilterBar'
 import { FleetTable } from '@/features/fleet/FleetTable'
 import { OverviewKpis } from '@/features/overview/OverviewKpis'
 import { PollingStatusLine } from '@/features/overview/PollingStatusLine'
 import { useRealtime } from '@/realtime/RealtimeProvider'
 import { useDeviationStream } from '@/realtime/useDeviationStream'
 import { useFleetStream } from '@/realtime/useFleetStream'
+
+/**
+ * O MapLibre é o pedaço mais pesado do bundle (~1 MB). Carregado sob demanda, o
+ * painel — indicadores e tabela — pinta antes de o mapa terminar de baixar.
+ */
+const FleetMap = lazy(() =>
+  import('@/features/map/FleetMap').then((module) => ({ default: module.FleetMap })),
+)
 
 export default function App() {
   // A frota vem do stream, com o REST como reconcile periódico — o porquê está
@@ -16,6 +31,9 @@ export default function App() {
   const deviations = useDeviationStream()
   const polling = usePollingStatus()
   const { state } = useRealtime()
+
+  const [filter, setFilter] = useState<FleetFilter>(EMPTY_FILTER)
+  const filtered = useMemo(() => applyFleetFilter(fleet.positions, filter), [fleet.positions, filter])
 
   return (
     <div className="mx-auto flex min-h-full max-w-[1600px] flex-col gap-4 p-4">
@@ -34,6 +52,8 @@ export default function App() {
         />
       </header>
 
+      {/* Os indicadores olham a frota INTEIRA de propósito: são o estado da
+          operação, não do recorte que o operador está inspecionando. */}
       <OverviewKpis positions={fleet.positions} loading={fleet.loading} />
 
       {fleet.error ? (
@@ -46,14 +66,36 @@ export default function App() {
           <code className="font-mono">docs/rodar-local.md</code> no sppo-tracker-backend).
         </p>
       ) : (
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          <FleetTable
-            positions={fleet.positions}
-            loading={fleet.loading}
-            activeDeviations={deviations.activeVehicles}
+        <>
+          <FilterBar
+            filter={filter}
+            onChange={setFilter}
+            matched={filtered?.length ?? 0}
+            total={fleet.positions?.length ?? 0}
           />
-          <DeviationList events={deviations.events} activeCount={deviations.activeVehicles.size} />
-        </div>
+
+          <Suspense
+            fallback={
+              <div className="border-border bg-surface-1 text-text-muted flex h-[520px] items-center justify-center rounded-xl border text-sm">
+                Carregando o mapa…
+              </div>
+            }
+          >
+            <FleetMap positions={filtered} activeDeviations={deviations.activeVehicles} />
+          </Suspense>
+
+          <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <FleetTable
+              positions={filtered}
+              loading={fleet.loading}
+              activeDeviations={deviations.activeVehicles}
+            />
+            <DeviationList
+              events={deviations.events}
+              activeCount={deviations.activeVehicles.size}
+            />
+          </div>
+        </>
       )}
     </div>
   )

@@ -122,6 +122,24 @@ export interface Company {
   consortiumName: string | null
 }
 
+/** Propriedades de cada geofence de garagem (`GarageCollectionResponse.java`). */
+export interface GarageProperties {
+  id: string
+  name: string
+  address?: string | null
+  neighborhood?: string | null
+  pointCount?: number | null
+}
+
+/**
+ * GeoJSON das garagens. Tipado com `geojson` (vem com o maplibre-gl) para o
+ * MapLibre aceitar sem cast.
+ */
+export type GarageCollection = import('geojson').FeatureCollection<
+  import('geojson').Polygon | import('geojson').MultiPolygon,
+  GarageProperties
+>
+
 export interface VehiclePositionFilters {
   serviceCode?: string
   routeId?: string

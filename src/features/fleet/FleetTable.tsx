@@ -1,22 +1,17 @@
 import { useMemo, useState } from 'react'
-import { Route, Search } from 'lucide-react'
-import type { VehiclePosition, VehicleStatus } from '@/api/types'
-import { VEHICLE_STATUSES } from '@/api/types'
+import { Route } from 'lucide-react'
+import type { VehiclePosition } from '@/api/types'
 import { StatusBadge } from '@/components/StatusBadge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { STATUS_LABELS, formatAge, positionAgeSeconds } from '@/lib/status'
+import { formatAge, positionAgeSeconds } from '@/lib/status'
 import { cn, formatNumber } from '@/lib/utils'
 
 const PAGE_SIZE = 50
-const ALL = '__all__'
 
+/**
+ * Tabela da frota. Recebe as posições **já filtradas** — o filtro mora na
+ * FilterBar e vale para o mapa também, então não pode ser estado interno daqui.
+ */
 export function FleetTable({
   positions,
   loading,
@@ -27,81 +22,27 @@ export function FleetTable({
   /** Veículos com episódio de desvio aberto, vindos do stream (§5). */
   activeDeviations?: Set<string>
 }) {
-  const [serviceQuery, setServiceQuery] = useState('')
-  const [status, setStatus] = useState<VehicleStatus | typeof ALL>(ALL)
   const [page, setPage] = useState(0)
 
-  // Filtra no cliente: o snapshot inteiro já está em memória para os KPIs, e
-  // assim o filtro responde sem ida ao servidor.
-  const filtered = useMemo(() => {
-    const query = serviceQuery.trim().toUpperCase()
-    return (positions ?? [])
-      .filter((p) => (status === ALL ? true : p.classificationStatus === status))
-      .filter((p) => (query ? (p.serviceCode ?? '').toUpperCase().includes(query) : true))
-      .sort((a, b) => a.vehicleId.localeCompare(b.vehicleId))
-  }, [positions, serviceQuery, status])
+  const rows = useMemo(
+    () => [...(positions ?? [])].sort((a, b) => a.vehicleId.localeCompare(b.vehicleId)),
+    [positions],
+  )
 
-  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
   const safePage = Math.min(page, pageCount - 1)
-  const rows = filtered.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE)
+  const visible = rows.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE)
   const now = Date.now()
 
   return (
     <Card>
       <CardHeader>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <CardTitle>
-            Frota
-            <span className="text-text-muted ml-2 font-normal">
-              {loading && !positions
-                ? 'carregando…'
-                : `${formatNumber(filtered.length)} de ${formatNumber(positions?.length ?? 0)}`}
-            </span>
-          </CardTitle>
-
-          {/* Filtros numa linha só, acima da tabela. */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
-              <Search
-                className="text-text-muted pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={serviceQuery}
-                onChange={(event) => {
-                  setServiceQuery(event.target.value)
-                  setPage(0)
-                }}
-                placeholder="Linha (ex.: 426)"
-                aria-label="Filtrar por linha"
-                className="border-border bg-surface-1 text-text-primary placeholder:text-text-muted focus:ring-text-muted h-9 w-44 rounded-md border pr-3 pl-8 text-sm focus:ring-2 focus:ring-offset-1 focus:outline-none"
-              />
-            </div>
-
-            <div className="w-48">
-              <Select
-                value={status}
-                onValueChange={(value) => {
-                  setStatus(value as VehicleStatus | typeof ALL)
-                  setPage(0)
-                }}
-              >
-                <SelectTrigger aria-label="Filtrar por status">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={ALL}>Todos os status</SelectItem>
-                  {VEHICLE_STATUSES.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {STATUS_LABELS[value]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        </div>
+        <CardTitle>
+          Frota
+          <span className="text-text-muted ml-2 font-normal">
+            {loading && !positions ? 'carregando…' : formatNumber(rows.length)}
+          </span>
+        </CardTitle>
       </CardHeader>
 
       <CardContent>
@@ -124,7 +65,7 @@ export function FleetTable({
               </tr>
             </thead>
             <tbody>
-              {rows.length === 0 ? (
+              {visible.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="text-text-muted px-3 py-8 text-center">
                     {loading && !positions
@@ -133,7 +74,7 @@ export function FleetTable({
                   </td>
                 </tr>
               ) : (
-                rows.map((position) => {
+                visible.map((position) => {
                   const age = positionAgeSeconds(position, now)
                   return (
                     <tr key={position.vehicleId} className="border-border border-t">
