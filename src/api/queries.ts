@@ -14,6 +14,20 @@ export const queryKeys = {
   pollingStatus: ['polling-status'] as const,
   routeDeviations: (limit: number) => ['route-deviations', limit] as const,
   operators: ['operators'] as const,
+  garages: ['garages'] as const,
+}
+
+/**
+ * Geofences de garagem. Geometria oficial e praticamente estática (a camada do
+ * data.rio é de 2021), então busca uma vez e fica em cache pela sessão.
+ */
+export function useGarages() {
+  return useQuery({
+    queryKey: queryKeys.garages,
+    queryFn: () => api.garages(),
+    staleTime: Infinity,
+    gcTime: Infinity,
+  })
 }
 
 /**
