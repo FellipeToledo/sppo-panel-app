@@ -1,0 +1,132 @@
+@import 'tailwindcss';
+
+/* Tema por atributo no <html data-theme="…">, com o sistema como default.
+   O escopo do atributo tem de vencer nos dois sentidos, por isso o :not() no media. */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:where(:root[data-theme='dark'] *, :root:not([data-theme='light']) *) {
+      @slot;
+    }
+  }
+  &:where(:root[data-theme='dark'] *) {
+    @slot;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Paleta. As cores de status NÃO foram escolhidas a olho: saíram dos slots
+   validados da skill dataviz e passaram `validate_palette.js` nesta ordem
+   (pares adjacentes, light e dark). A paleta antiga do mapa Thymeleaf falhava
+   — STALE e INVALID tinham ΔE 8.0 em visão normal, indistinguíveis.
+   Ver o plano da feature e docs/regras-de-negocio.md §4 para o significado.
+   --------------------------------------------------------------------------- */
+:root {
+  color-scheme: light;
+
+  --surface-page: #f4f4f2;
+  --surface-1: #fcfcfb;
+  --surface-2: #efefec;
+  --border: #e0e0db;
+
+  --text-primary: #0b0b0b;
+  --text-secondary: #52514e;
+  --text-muted: #6e6d69;
+
+  --status-in-operation: #0ca30c;
+  --status-in-garage: #2a78d6;
+  --status-out-of-route: #eb6834;
+  --status-out-of-municipality: #4a3aa7;
+  --status-suspicious: #eda100;
+  --status-invalid: #d03b3b;
+  --status-stale: #52514e; /* ausência de dado, não erro: neutro de propósito */
+
+  /* Grupos do mapa — os únicos que passam em TODOS os pares (marcadores se
+     encostam). O status exato vem de encoding secundário, nunca da cor só. */
+  --group-normal: #2a78d6;
+  --group-attention: #1baf7a;
+  --group-problem: #eb6834;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+
+    --surface-page: #121211;
+    --surface-1: #1a1a19;
+    --surface-2: #242422;
+    --border: #2e2e2c;
+
+    --text-primary: #ffffff;
+    --text-secondary: #c3c2b7;
+    --text-muted: #8f8e86;
+
+    --status-in-operation: #0ca30c;
+    --status-in-garage: #3987e5;
+    --status-out-of-route: #d95926;
+    --status-out-of-municipality: #9085e9;
+    --status-suspicious: #c98500;
+    --status-invalid: #d03b3b;
+    --status-stale: #c3c2b7;
+
+    --group-normal: #3987e5;
+    --group-attention: #199e70;
+    --group-problem: #d95926;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --surface-page: #121211;
+  --surface-1: #1a1a19;
+  --surface-2: #242422;
+  --border: #2e2e2c;
+
+  --text-primary: #ffffff;
+  --text-secondary: #c3c2b7;
+  --text-muted: #8f8e86;
+
+  --status-in-operation: #0ca30c;
+  --status-in-garage: #3987e5;
+  --status-out-of-route: #d95926;
+  --status-out-of-municipality: #9085e9;
+  --status-suspicious: #c98500;
+  --status-invalid: #d03b3b;
+  --status-stale: #c3c2b7;
+
+  --group-normal: #3987e5;
+  --group-attention: #199e70;
+  --group-problem: #d95926;
+}
+
+/* Expõe os tokens como utilitários Tailwind (bg-surface-1, text-muted, …). */
+@theme inline {
+  --color-surface-page: var(--surface-page);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, monospace;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background-color: var(--surface-page);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Números tabulares em qualquer coisa que seja medida: coluna não dança. */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
